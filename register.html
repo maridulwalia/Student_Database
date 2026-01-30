@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Practice project-Form Register</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="main.css">
+</head>
+
+<body>
+    <form id="first-form">
+        <label for="firstname">First Name:</label>
+        <input type="text" id="firstname" name="firstname" class="input-field" required>
+        <label for="lastname">Last Name:</label>
+        <input type="text" id="lastname" name="lastname" class="input-field" required>
+        <label for="department">Department:</label>
+        <select id="department" name="department" class="input-field" required style="height: 35px;">
+            <option value="">Select Department</option>
+            <option value="HR">HR</option>
+            <option value="IT">IT</option>
+            <option value="Finance">Finance</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Operations">Operations</option>
+        </select>
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" class="input-field" required>
+        <label for="cnfpassword">Confirm Password:</label>
+        <input type="password" id="confirm-password" name="confirm-password" class="input-field" required>
+        <label style="display: flex; justify-content: right;" for="Already have an account">Already have an account:- <a
+                style="display: flex; justify-content: right; text-decoration: none;"
+                href="index.html">Login</a></label>
+        <button id="login-btn" type="submit">Register</button>
+    </form>
+</body>
+<script>
+    // Department configuration with salary ranges
+    const departments = {
+        'HR': { id: 'HR-001', minSalary: 30000, maxSalary: 50000 },
+        'IT': { id: 'IT-001', minSalary: 40000, maxSalary: 80000 },
+        'Finance': { id: 'FIN-001', minSalary: 35000, maxSalary: 70000 },
+        'Marketing': { id: 'MKT-001', minSalary: 30000, maxSalary: 60000 },
+        'Operations': { id: 'OPS-001', minSalary: 25000, maxSalary: 55000 }
+    };
+
+    // Generate random salary within department range
+    function generateSalary(department) {
+        const dept = departments[department];
+        return Math.floor(Math.random() * (dept.maxSalary - dept.minSalary + 1)) + dept.minSalary;
+    }
+
+    // Generate email from name
+    function generateEmail(firstName, lastName) {
+        return `${firstName.toLowerCase()}.${lastName.toLowerCase()}@company.com`;
+    }
+
+    // Get next employee ID
+    function getNextEmployeeId() {
+        const employees = JSON.parse(localStorage.getItem('employees')) || [];
+        const empCount = employees.filter(emp => emp.role === 'employee').length;
+        return `EMP-${String(empCount + 1).padStart(3, '0')}`;
+    }
+
+    const firstForm = document.getElementById('first-form');
+    firstForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const firstName = document.getElementById('firstname').value.trim();
+        const lastName = document.getElementById('lastname').value.trim();
+        const department = document.getElementById('department').value;
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm-password').value;
+
+        // Validation
+        if (password !== confirmPassword) {
+            alert('Passwords do not match');
+            return;
+        }
+
+        if (password.length < 6) {
+            alert('Password must be at least 6 characters long');
+            return;
+        }
+
+        // Generate employee data
+        const email = generateEmail(firstName, lastName);
+        const salary = generateSalary(department);
+        const employeeId = getNextEmployeeId();
+        const departmentId = departments[department].id;
+        const fullName = `${firstName} ${lastName}`;
+
+        // Create employee object
+        const employee = {
+            id: employeeId,
+            name: fullName,
+            email: email,
+            password: password,
+            department: department,
+            departmentId: departmentId,
+            salary: salary,
+            role: 'employee'
+        };
+
+        // Get existing employees
+        let employees = JSON.parse(localStorage.getItem('employees')) || [];
+
+        // Check if email already exists
+        if (employees.some(emp => emp.email === email)) {
+            alert('An employee with this name already exists!');
+            return;
+        }
+
+        // Add new employee
+        employees.push(employee);
+        localStorage.setItem('employees', JSON.stringify(employees));
+
+        alert(`Registration successful!\nYour email: ${email}\nEmployee ID: ${employeeId}`);
+
+        // Redirect to login page
+        window.location.href = 'index.html';
+    });
+</script>
+
+</html>

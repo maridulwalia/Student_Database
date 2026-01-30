@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Practice project-Form Login</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="main.css">
+</head>
+
+<body>
+    <form id="first-form">
+        <label for="name">Userame:</label>
+        <input type="text" id="username" name="username" class="input-field">
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" class="input-field">
+        <label style="display: flex; justify-content: right;" for="Don't have an account">Don't have an account:- <a
+                style="display: flex; justify-content: right; text-decoration: none;" href="register.html">Sign
+                Up</a></label>
+        <button id="login-btn" type="submit">Login</button>
+    </form>
+</body>
+<script>
+    // Initialize admin account on first load
+    function initializeAdmin() {
+        let employees = JSON.parse(localStorage.getItem('employees')) || [];
+
+        // Check if admin already exists
+        if (!employees.some(emp => emp.role === 'admin')) {
+            const admin = {
+                id: 'ADM-001',
+                name: 'Administrator',
+                email: 'admin@company.com',
+                password: 'admin123',
+                department: 'Management',
+                departmentId: 'MGT-001',
+                salary: 100000,
+                role: 'admin'
+            };
+            employees.push(admin);
+            localStorage.setItem('employees', JSON.stringify(employees));
+        }
+    }
+
+    // Initialize admin on page load
+    initializeAdmin();
+
+    const firstForm = document.getElementById('first-form');
+    firstForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+
+        // Get all employees
+        const employees = JSON.parse(localStorage.getItem('employees')) || [];
+
+        // Find user by email or username
+        const user = employees.find(emp =>
+            emp.email === username || emp.name.toLowerCase() === username.toLowerCase()
+        );
+
+        if (!user) {
+            alert('User not found! Please check your credentials.');
+            return;
+        }
+
+        if (user.password !== password) {
+            alert('Incorrect password!');
+            return;
+        }
+
+        // Store current session
+        localStorage.setItem('currentUser', JSON.stringify(user));
+
+        // Redirect to home page
+        window.location.href = 'home.html';
+    });
+</script>
+
+</html>

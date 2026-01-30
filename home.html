@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Employee Management - Home</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="main.css">
+</head>
+
+<body>
+    <div id="home-container">
+        <header id="header">
+            <div id="user-info">
+                <h2>Employee Management System</h2>
+                <p>Welcome, <span id="user-name"></span> (<span id="user-role"></span>)</p>
+            </div>
+            <button id="logout-btn" class="btn-secondary">Logout</button>
+        </header>
+
+        <main id="main-content">
+            <div id="controls">
+                <h3>Employee Directory</h3>
+                <button id="add-employee-btn" class="btn-primary" style="display: none;">Add Employee</button>
+            </div>
+
+            <div id="table-container">
+                <table id="employee-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" data-column="id">Employee ID ▲▼</th>
+                            <th class="sortable" data-column="name">Name ▲▼</th>
+                            <th class="sortable" data-column="email">Email ▲▼</th>
+                            <th class="sortable" data-column="department">Department ▲▼</th>
+                            <th class="sortable" data-column="departmentId">Dept ID ▲▼</th>
+                            <th class="sortable" data-column="salary">Salary ▲▼</th>
+                            <th id="actions-header" style="display: none;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employee-tbody">
+                        <!-- Employee rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Add/Edit Employee -->
+    <div id="employee-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modal-title">Add Employee</h2>
+            <form id="employee-form">
+                <label for="emp-firstname">First Name:</label>
+                <input type="text" id="emp-firstname" class="input-field" required>
+
+                <label for="emp-lastname">Last Name:</label>
+                <input type="text" id="emp-lastname" class="input-field" required>
+
+                <label for="emp-department">Department:</label>
+                <select id="emp-department" class="input-field" required>
+                    <option value="">Select Department</option>
+                    <option value="HR">HR</option>
+                    <option value="IT">IT</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Operations">Operations</option>
+                </select>
+
+                <label for="emp-salary">Salary:</label>
+                <input type="number" id="emp-salary" class="input-field" required>
+
+                <label for="emp-password">Password:</label>
+                <input type="password" id="emp-password" class="input-field" required>
+
+                <input type="hidden" id="emp-edit-id">
+
+                <button type="submit" class="btn-primary">Save Employee</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Department configuration
+        const departments = {
+            'HR': { id: 'HR-001', minSalary: 30000, maxSalary: 50000 },
+            'IT': { id: 'IT-001', minSalary: 40000, maxSalary: 80000 },
+            'Finance': { id: 'FIN-001', minSalary: 35000, maxSalary: 70000 },
+            'Marketing': { id: 'MKT-001', minSalary: 30000, maxSalary: 60000 },
+            'Operations': { id: 'OPS-001', minSalary: 25000, maxSalary: 55000 }
+        };
+
+        let currentUser = null;
+        let employees = [];
+        let sortColumn = 'id';
+        let sortDirection = 'asc';
+
+        // Check if user is logged in
+        function checkAuth() {
+            const userStr = localStorage.getItem('currentUser');
+            if (!userStr) {
+                window.location.href = 'index.html';
+                return;
+            }
+            currentUser = JSON.parse(userStr);
+            document.getElementById('user-name').textContent = currentUser.name;
+            document.getElementById('user-role').textContent = currentUser.role.toUpperCase();
+
+            // Show admin controls if user is admin
+            if (currentUser.role === 'admin') {
+                document.getElementById('add-employee-btn').style.display = 'inline-block';
+                document.getElementById('actions-header').style.display = 'table-cell';
+            }
+        }
+
+        // Load employees
+        function loadEmployees() {
+            employees = JSON.parse(localStorage.getItem('employees')) || [];
+            renderEmployees();
+        }
+
+        // Sort employees
+        function sortEmployees(column) {
+            if (sortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortColumn = column;
+                sortDirection = 'asc';
+            }
+
+            employees.sort((a, b) => {
+                let aVal = a[column];
+                let bVal = b[column];
+
+                // Handle salary as number
+                if (column === 'salary') {
+                    aVal = parseFloat(aVal);
+                    bVal = parseFloat(bVal);
+                } else {
+                    aVal = String(aVal).toLowerCase();
+                    bVal = String(bVal).toLowerCase();
+                }
+
+                if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+                if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+                return 0;
+            });
+
+            renderEmployees();
+        }
+
+        // Render employees table
+        function renderEmployees() {
+            const tbody = document.getElementById('employee-tbody');
+            tbody.innerHTML = '';
+
+            employees.forEach(emp => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${emp.id}</td>
+                    <td>${emp.name}</td>
+                    <td>${emp.email}</td>
+                    <td>${emp.department}</td>
+                    <td>${emp.departmentId}</td>
+                    <td>₹${emp.salary.toLocaleString()}</td>
+                    ${currentUser.role === 'admin' ? `
+                        <td class="action-buttons">
+                            <button class="btn-edit" onclick="editEmployee('${emp.id}')">Edit</button>
+                            <button class="btn-delete" onclick="deleteEmployee('${emp.id}')">Delete</button>
+                        </td>
+                    ` : ''}
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Generate email from name
+        function generateEmail(firstName, lastName) {
+            return `${firstName.toLowerCase()}.${lastName.toLowerCase()}@company.com`;
+        }
+
+        // Get next employee ID
+        function getNextEmployeeId() {
+            const empCount = employees.filter(emp => emp.role === 'employee').length;
+            return `EMP-${String(empCount + 1).padStart(3, '0')}`;
+        }
+
+        // Add/Edit employee
+        document.getElementById('employee-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const firstName = document.getElementById('emp-firstname').value.trim();
+            const lastName = document.getElementById('emp-lastname').value.trim();
+            const department = document.getElementById('emp-department').value;
+            const salary = parseFloat(document.getElementById('emp-salary').value);
+            const password = document.getElementById('emp-password').value;
+            const editId = document.getElementById('emp-edit-id').value;
+
+            const email = generateEmail(firstName, lastName);
+            const fullName = `${firstName} ${lastName}`;
+            const departmentId = departments[department].id;
+
+            if (editId) {
+                // Edit existing employee
+                const index = employees.findIndex(emp => emp.id === editId);
+                if (index !== -1) {
+                    employees[index] = {
+                        ...employees[index],
+                        name: fullName,
+                        email: email,
+                        department: department,
+                        departmentId: departmentId,
+                        salary: salary,
+                        password: password
+                    };
+                }
+            } else {
+                // Add new employee
+                const employeeId = getNextEmployeeId();
+                const newEmployee = {
+                    id: employeeId,
+                    name: fullName,
+                    email: email,
+                    password: password,
+                    department: department,
+                    departmentId: departmentId,
+                    salary: salary,
+                    role: 'employee'
+                };
+                employees.push(newEmployee);
+            }
+
+            localStorage.setItem('employees', JSON.stringify(employees));
+            closeModal();
+            loadEmployees();
+        });
+
+        // Edit employee
+        function editEmployee(id) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+
+            const [firstName, ...lastNameParts] = emp.name.split(' ');
+            const lastName = lastNameParts.join(' ');
+
+            document.getElementById('modal-title').textContent = 'Edit Employee';
+            document.getElementById('emp-firstname').value = firstName;
+            document.getElementById('emp-lastname').value = lastName;
+            document.getElementById('emp-department').value = emp.department;
+            document.getElementById('emp-salary').value = emp.salary;
+            document.getElementById('emp-password').value = emp.password;
+            document.getElementById('emp-edit-id').value = emp.id;
+
+            openModal();
+        }
+
+        // Delete employee
+        function deleteEmployee(id) {
+            if (!confirm('Are you sure you want to delete this employee?')) return;
+
+            employees = employees.filter(emp => emp.id !== id);
+            localStorage.setItem('employees', JSON.stringify(employees));
+            loadEmployees();
+        }
+
+        // Modal functions
+        function openModal() {
+            document.getElementById('employee-modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('employee-modal').style.display = 'none';
+            document.getElementById('employee-form').reset();
+            document.getElementById('emp-edit-id').value = '';
+            document.getElementById('modal-title').textContent = 'Add Employee';
+        }
+
+        // Event listeners
+        document.getElementById('add-employee-btn').addEventListener('click', openModal);
+        document.querySelector('.close').addEventListener('click', closeModal);
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        });
+
+        // Sorting event listeners
+        document.querySelectorAll('.sortable').forEach(th => {
+            th.addEventListener('click', () => {
+                sortEmployees(th.dataset.column);
+            });
+        });
+
+        // Close modal when clicking outside
+        window.onclick = function (event) {
+            const modal = document.getElementById('employee-modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        };
+
+        // Auto-fill salary based on department
+        document.getElementById('emp-department').addEventListener('change', (e) => {
+            const dept = e.target.value;
+            if (dept && departments[dept]) {
+                const avgSalary = Math.floor((departments[dept].minSalary + departments[dept].maxSalary) / 2);
+                document.getElementById('emp-salary').value = avgSalary;
+            }
+        });
+
+        // Initialize
+        checkAuth();
+        loadEmployees();
+    </script>
+</body>
+
+</html>
