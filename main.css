@@ -86,6 +86,19 @@ label {
     color: #333;
 }
 
+/* Search Container Styles */
+#search-container {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+}
+
+#search-container #search-input {
+    flex: 1;
+    max-width: 400px;
+}
+
 /* Table Styles */
 #table-container {
     overflow-x: auto;

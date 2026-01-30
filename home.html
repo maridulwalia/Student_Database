@@ -24,6 +24,12 @@
                 <button id="add-employee-btn" class="btn-primary" style="display: none;">Add Employee</button>
             </div>
 
+            <div id="search-container">
+                <input type="text" id="search-input" class="input-field"
+                    placeholder="Search by name, department, or ID...">
+                <button id="clear-search-btn" class="btn-secondary">Clear</button>
+            </div>
+
             <div id="table-container">
                 <table id="employee-table">
                     <thead>
@@ -94,6 +100,7 @@
         let employees = [];
         let sortColumn = 'id';
         let sortDirection = 'asc';
+        let searchFilter = '';
 
         // Check if user is logged in
         function checkAuth() {
@@ -154,7 +161,20 @@
             const tbody = document.getElementById('employee-tbody');
             tbody.innerHTML = '';
 
-            employees.forEach(emp => {
+            // Filter employees based on search
+            const filteredEmployees = employees.filter(emp => {
+                if (!searchFilter) return true;
+
+                const searchLower = searchFilter.toLowerCase();
+                return (
+                    emp.name.toLowerCase().includes(searchLower) ||
+                    emp.department.toLowerCase().includes(searchLower) ||
+                    emp.id.toLowerCase().includes(searchLower) ||
+                    emp.departmentId.toLowerCase().includes(searchLower)
+                );
+            });
+
+            filteredEmployees.forEach(emp => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
                     <td>${emp.id}</td>
@@ -306,6 +326,18 @@
                 const avgSalary = Math.floor((departments[dept].minSalary + departments[dept].maxSalary) / 2);
                 document.getElementById('emp-salary').value = avgSalary;
             }
+        });
+
+        // Search functionality
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            searchFilter = e.target.value.trim();
+            renderEmployees();
+        });
+
+        document.getElementById('clear-search-btn').addEventListener('click', () => {
+            document.getElementById('search-input').value = '';
+            searchFilter = '';
+            renderEmployees();
         });
 
         // Initialize
